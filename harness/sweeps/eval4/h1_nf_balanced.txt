@@ -1,137 +1,258 @@
 # rxBisect Fig. 10: NAT and LB on all 16 cores at 2 x 98 Gb/s of 1500 B, 60 s
 # after a 10 s warm-up, n = 10, PCM off: throughput, loss, latency per queue,
-# ring occupancy, cycles per packet (Rx and NF).
+# ring occupancy, cycles per packet (Rx and NF). nat / lb: with FastClick's
+# cost (32 reads); natlean / lblean: the C NFs alone.
 #
 # Needs PORTS=2 and TGEN_MAC2 (run_eval.sh sets PORTS=2 for g* and h*).
 #
 # label  system  window_ms  headroom_pct  options / extra rate_sweep.py args
 # round 1
-h1_nat_mimd-128_n01                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n01                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n01                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n01                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n01                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n01                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n01                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n01                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n01                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n01                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n01                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n01                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n01                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n01                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n01                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n01                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n01                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n01                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n01                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n01                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n01              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n01             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n01                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n01               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n01                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n01                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n01                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n01                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n01                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n01                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n01                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n01                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n01              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n01                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n01                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n01               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 2
-h1_nat_privring-128_n02                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n02                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n02                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n02                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n02                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n02                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n02                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n02                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n02                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n02                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n02                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n02                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n02                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n02                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n02                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n02                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n02                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n02             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n02                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n02                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n02                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n02                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n02                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n02               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n02                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n02                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n02              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n02                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n02                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n02                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n02              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n02                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n02                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n02               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n02                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n02                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 3
-h1_lb_dyn-128_n03                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n03                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n03                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n03                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n03                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n03                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n03                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n03                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n03                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n03                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n03                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n03                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n03               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n03                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n03                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n03                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n03                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n03                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n03                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n03                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n03                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n03                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n03                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n03              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n03                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n03                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n03              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n03               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n03                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n03                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n03                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n03                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n03             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n03                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n03                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n03                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 4
-h1_lb_fill-128_n04                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n04                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n04                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n04                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n04                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n04                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n04                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n04                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n04                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n04                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n04                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n04                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n04                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n04                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n04                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n04               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n04                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n04                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n04                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n04                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n04                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n04                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n04                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n04             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n04                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n04                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n04                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n04              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n04              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n04                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n04                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n04                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n04                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n04                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n04               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n04                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 5
-h1_nat_privring-1024_n05                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n05                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n05                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n05                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n05                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n05                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n05                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n05                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n05                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n05                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n05                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n05                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n05              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n05             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n05                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n05                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n05               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n05                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n05                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n05                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n05                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n05                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n05              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n05                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n05                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n05                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n05                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n05                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n05                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n05                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n05                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n05                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n05                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n05                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n05                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n05               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 6
-h1_nat_dyn-128_n06                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n06                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n06                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n06                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n06                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n06                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n06                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n06                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n06                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n06                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n06                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n06                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n06                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n06                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n06                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n06                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n06              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n06                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n06                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n06                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n06                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n06                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n06                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n06              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n06                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n06                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n06                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n06               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n06                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n06                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n06                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n06                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n06                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n06             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n06                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n06               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 7
-h1_lb_fill-128_n07                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n07                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n07                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n07                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n07                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n07                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n07                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n07                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n07                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n07                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n07                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n07                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n07                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n07                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n07                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n07                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n07              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n07                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n07               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n07                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n07                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n07                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n07                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n07                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n07                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n07                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n07               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n07                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n07                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n07                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n07             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n07                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n07                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n07                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n07                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n07              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 8
-h1_lb_privring-1024_n08                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n08                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n08                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n08                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n08                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n08                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n08                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n08                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n08                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n08                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n08                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n08                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n08                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n08                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n08                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n08                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n08                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n08              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n08                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n08             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n08                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n08                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n08                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n08                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n08                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n08                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n08               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n08                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n08                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n08                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n08               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n08              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n08                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n08                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n08                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n08                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 9
-h1_lb_privring-128_n09                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n09                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_fill-128_n09                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n09                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n09                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n09                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n09                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n09                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n09                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n09                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n09                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n09                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n09                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n09                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n09              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n09                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n09                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n09                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n09                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n09                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n09                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n09                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n09              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n09             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n09                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n09                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n09               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n09                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n09                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n09                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n09               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n09                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n09                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n09                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n09                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n09                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
 # round 10
-h1_lb_fill-128_n10                       fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-128_n10                   privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-128_n10                  privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_shringfix-8_n10                   shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_mimd-128_n10                      mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_privring-1024_n10                 privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_mimd-128_n10                       mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_dyn-128_n10                        dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_fill-128_n10                      fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_privring-1024_n10                  privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_lb_shringfix-8_n10                    shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
-h1_nat_dyn-128_n10                       dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-1024_n10                 privring-1024  -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_privring-128_n10                  privring-128   -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_shringfix-8_n10                    shringfix-8    -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-1024_n10              privring-1024  -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_dyn-128_n10                        dyn-128        -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_fill-128_n10                   fill-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_mimd-128_n10                      mimd-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_shringfix-8_n10                   shringfix-8    -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-128_n10                   privring-128   -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_fill-128_n10                  fill-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_shringfix-8_n10               shringfix-8    -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_shringfix-8_n10                shringfix-8    -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_dyn-128_n10                       dyn-128        -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_dyn-128_n10                   dyn-128        -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_fill-128_n10                       fill-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_nat_fill-128_n10                      fill-128       -  -  nf=nat work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-128_n10              privring-128   -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_dyn-128_n10                    dyn-128        -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_mimd-128_n10                   mimd-128       -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_privring-1024_n10                  privring-1024  -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lblean_privring-128_n10               privring-128   -  -  nf=lb rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_privring-1024_n10             privring-1024  -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_natlean_mimd-128_n10                  mimd-128       -  -  nf=nat rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+h1_lb_mimd-128_n10                       mimd-128       -  -  nf=lb work=32 rates=98 duration=60 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256

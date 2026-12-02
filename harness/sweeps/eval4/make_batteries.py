@@ -12,6 +12,12 @@ Systems: the five of eval3 with DAPHNE's new policy, plus the window policy
   privring-1024, privring-128, shringfix-8, fill-128, mimd-128, dyn-128.
 Every cell n = 10, the order shuffled per round with a fixed seed.
 
+NF cost (CLAUDE.md 22.4): our C NAT / LB cost ~900 cycles per packet in
+all (53 in the NF), FastClick's ~1,500 (rxBisect Fig. 3: its LB saturates 12
+cores at 200 Gb/s of 1500 B), so every NF cell adds 32 random reads per
+packet in 40 MiB (measured: ~1,500 cycles), FastClick's regime; h1 also runs
+the lean NFs alone (cells natlean, lblean) as the reference.
+
 NF traffic carries ~131 k flows per queue (2.1 M in all) through the NFs'
 10 M-entry table: 512 source IPs per queue x 256 UDP source ports in the
 spread profile, 64 x 2048 in the per-queue one (the trace). RSS hashes IPs
@@ -46,6 +52,7 @@ STATIC = ["privring-1024", "privring-128", "shringfix-8", "fill-128"]
 SYS6 = [(s, s, "") for s in STATIC + ["mimd-128", "dyn-128"]]
 SYS5 = [(s, s, "") for s in STATIC + ["mimd-128"]]
 NFS = ("nat", "lb")
+NF_WORK = "work=32"     # FastClick's per-packet cost (22.4)
 
 
 def write(name, header, body):
@@ -73,8 +80,11 @@ def systems_rounds(battery, tests, systems, n=N):
     return out
 
 
-def nf_tests(opts, sports=SPORTS_SPREAD):
-    return [(nf, "nf=%s %s %s" % (nf, opts, sports)) for nf in NFS]
+def nf_tests(opts, sports=SPORTS_SPREAD, lean=False):
+    tests = [(nf, "nf=%s %s %s %s" % (nf, NF_WORK, opts, sports)) for nf in NFS]
+    if lean:
+        tests += [(nf + "lean", "nf=%s %s %s" % (nf, opts, sports)) for nf in NFS]
+    return tests
 
 
 def h0():
@@ -109,8 +119,10 @@ def h1():
     return write("h1_nf_balanced.txt", [
         "rxBisect Fig. 10: NAT and LB on all 16 cores at 2 x 98 Gb/s of 1500 B, 60 s",
         "after a 10 s warm-up, n = 10, PCM off: throughput, loss, latency per queue,",
-        "ring occupancy, cycles per packet (Rx and NF).",
-    ], systems_rounds("h1", nf_tests("rates=98 duration=60 %s %s %s" % (OFF, WARM, LAT)), SYS6))
+        "ring occupancy, cycles per packet (Rx and NF). nat / lb: with FastClick's",
+        "cost (32 reads); natlean / lblean: the C NFs alone.",
+    ], systems_rounds("h1", nf_tests("rates=98 duration=60 %s %s %s" % (OFF, WARM, LAT),
+                                     lean=True), SYS6))
 
 
 def h2():
