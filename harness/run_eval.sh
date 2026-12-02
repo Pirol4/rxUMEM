@@ -22,6 +22,8 @@
 #   TGEN_HOST=... TGEN_MAC=... TGEN_MAC2=... harness/run_eval.sh g8     # saturation, PCM off (21.5)
 #   TGEN_HOST=... TGEN_MAC=... TGEN_MAC2=... harness/run_eval.sh gs     # round-2 smoke (21.6)
 #   TGEN_HOST=... TGEN_MAC=... TGEN_MAC2=... harness/run_eval.sh all4   # g9 to g20, priority order
+#   TGEN_HOST=... TGEN_MAC=... TGEN_MAC2=... harness/run_eval.sh h0     # final battery smoke
+#   TGEN_HOST=... TGEN_MAC=... TGEN_MAC2=... harness/run_eval.sh all5   # h1 to h11 (CLAUDE.md 22)
 
 set -euo pipefail
 
@@ -45,6 +47,10 @@ elif [[ "$1" == all3 ]]; then
 elif [[ "$1" == all4 ]]; then
     # 200 Gb/s round 2 (CLAUDE.md 21.6): what the paper needs most first.
     set -- g9 g10 g12 g18 g19 g11 g13 g15 g17 g14 g16 g20
+elif [[ "$1" == all5 ]]; then
+    # The final battery (CLAUDE.md 22): multiplicative policy, NAT / LB, n = 10;
+    # the rxBisect comparison with the NFs first (eval4/make_batteries.py ALL5).
+    set -- h1 h6 h4 h5 h2 h3 h9 h8 h10 h7 h11
 fi
 
 failed=()
@@ -53,7 +59,7 @@ for battery in "$@"; do
     [[ -r "${plan[0]}" ]] || { echo "ERROR: no battery $battery in $SWEEPS_DIR/eval*" >&2; exit 1; }
     echo "[eval $(date +%H:%M:%S)] battery $battery: ${plan[0]##*/}"
     ports="${PORTS:-1}"
-    [[ "$battery" != g* ]] || ports="${PORTS:-2}"
+    [[ "$battery" != g* && "$battery" != h* ]] || ports="${PORTS:-2}"
     if ! PORTS="$ports" RESUME="${RESUME:-1}" CSV="$EXP_DIR/eval_${battery}.csv" "$SCRIPT_DIR/sweep.sh" "${plan[0]}"; then
         echo "[eval $(date +%H:%M:%S)] battery $battery FAILED"
         [[ "${KEEP_GOING:-0}" == 1 ]] || exit 1

@@ -1,0 +1,22 @@
+# Smoke of the final battery (~17 min), read before the rest: mimd-128 starts
+# ('multiplicative budgets' in the FILL-ring line, 'FILL mimd' lines at stop);
+# NAT on every system and LB on mimd-128 print 'NF:' with 10 M entries and
+# 'NF lcore' lines with new_flows ~131 k per lcore; the 750 us stall's second
+# window loses nothing on mimd-128 (period learnt ~200 ms); the slow target
+# shows overload cuts; the trace runs with the LB; 98 then 100% with the NAT.
+#
+# Needs PORTS=2 and TGEN_MAC2 (run_eval.sh sets PORTS=2 for g* and h*).
+#
+# label  system  window_ms  headroom_pct  options / extra rate_sweep.py args
+h0_bal_mimd-128                          mimd-128       -  -  rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_nat_privring-1024                     privring-1024  -  -  rates=98 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_nat_privring-128                      privring-128   -  -  rates=98 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_nat_shringfix-8                       shringfix-8    -  -  rates=98 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_nat_fill-128                          fill-128       -  -  rates=98 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_nat_mimd-128                          mimd-128       -  -  rates=98 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_nat_dyn-128                           dyn-128        -  -  rates=98 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_lb_mimd-128                           mimd-128       -  -  rates=98 duration=20 nf=lb --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_len750_mimd-128                       mimd-128       -  -  rates=98,98 duration=20 stall=p0q3:750:100 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_pv2400_mimd-128                       mimd-128       -  -  rates=98 duration=20 work=2 target=p0q3,p1q3:2400 --queue-weights 1.0,1.0,1.0,0.0722,1.0,1.0,1.0,1.0 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_trace_lb_mimd-128                     mimd-128       -  -  rates=98 duration=20 nf=lb --trace /mydata/trace/mawi-202610141400.json --sports 2048 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
+h0_load_nat_mimd-128                     mimd-128       -  -  rates=98,100 duration=20 nf=nat --sports 256 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
