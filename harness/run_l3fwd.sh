@@ -95,7 +95,7 @@ FILL_RING_SIZE=1024
 EAL_EXTRA=()
 
 usage() {
-    echo "Usage: sudo $0 <privring-<N>|shring-8|shringfix-8|fill-<B>[-<N>]|dyn-<E>[-<F>]>" >&2
+    echo "Usage: sudo $0 <privring-<N>|shring-8|shringfix-8|fill-<B>[-<N>]|dyn-<E>[-<F>]|mimd-<E>[-<F>]>" >&2
     echo "       N: power of two, 64..8192;  B: 1..N (N defaults to $FILL_RING_SIZE for fill)" >&2
     echo "       E: 1..$FILL_RING_SIZE;  F: 1..E (default 32)" >&2
     exit 1
@@ -133,8 +133,12 @@ select_system() {
             EAL_EXTRA=(--log-level=pmd.net.mlx5:info) ;;
         # Budgets that follow the load. The driver's per-queue summary at stop
         # is at INFO level too.
-        dyn-*)
-            local entitled="${1#dyn-}" floor=""
+        # dyn-<E>: the window policy measured in CLAUDE.md 19-21 (fill_mimd=0).
+        # mimd-<E>: the multiplicative policy with an adaptive period (fork
+        # fill_mimd, the driver's default since 2026-12-02; CLAUDE.md 22).
+        dyn-*|mimd-*)
+            local policy="${1%%-*}"
+            local entitled="${1#*-}" floor=""
             if [[ "$entitled" == *-* ]]; then
                 floor="${entitled#*-}"
                 entitled="${entitled%%-*}"
@@ -148,7 +152,19 @@ select_system() {
             [[ -z "${FILL_RESERVE:-}" || "$FILL_RESERVE" =~ ^[0-9]+$ ]] || usage
             [[ -z "${FILL_OVERLOAD_MS:-}" || "$FILL_OVERLOAD_MS" =~ ^[0-9]+$ ]] || usage
             [[ -z "${FILL_RUNWAY_NS:-}" || "$FILL_RUNWAY_NS" =~ ^[0-9]+$ ]] || usage
+            [[ -z "${FILL_PERIOD_MS:-}" || "$FILL_PERIOD_MS" =~ ^[0-9]+$ ]] || usage
+            [[ -z "${FILL_PERIOD_MAX_MS:-}" || "$FILL_PERIOD_MAX_MS" =~ ^[0-9]+$ ]] || usage
+            if [[ "$policy" == mimd ]]; then
+                [[ -z "${FILL_WINDOW_MS:-}" ]] || die "FILL_WINDOW_MS is the window policy's (dyn-*), not mimd-*"
+            else
+                [[ -z "${FILL_PERIOD_MS:-}${FILL_PERIOD_MAX_MS:-}" ]] || die "FILL_PERIOD_MS/FILL_PERIOD_MAX_MS are mimd-*'s, not dyn-*"
+            fi
             DEVARGS="fill_en=1,fill_budget=$entitled,fill_dyn=1${floor:+,fill_floor=$floor}"
+            if [[ "$policy" == dyn ]]; then
+                DEVARGS+=",fill_mimd=0"
+            else
+                DEVARGS+=",fill_mimd=1${FILL_PERIOD_MS:+,fill_period_ms=$FILL_PERIOD_MS}${FILL_PERIOD_MAX_MS:+,fill_period_max_ms=$FILL_PERIOD_MAX_MS}"
+            fi
             DEVARGS+="${FILL_WINDOW_MS:+,fill_window_ms=$FILL_WINDOW_MS}${FILL_HEADROOM:+,fill_headroom=$FILL_HEADROOM}"
             DEVARGS+="${FILL_GROUPS:+,fill_groups=$FILL_GROUPS}${FILL_RESERVE:+,fill_reserve=$FILL_RESERVE}"
             DEVARGS+="${FILL_OVERLOAD_MS:+,fill_overload_ms=$FILL_OVERLOAD_MS}"

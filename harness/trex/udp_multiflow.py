@@ -54,6 +54,13 @@ Tunables (console: -t pkt_size=1500,flows=4096,hot_share=0.3,hot_queue=0):
                  from this list (a trace's size mix, harness/trace/trace_schedule.py)
   port           TRex port the streams are for (default 0)
   queues         Rx queues per port on the dut, 1, 2, 4 or 8 (default 8)
+  sports         UDP source ports per source IP, drawn at random from
+                 1025..1024+sports for every data packet (default 1: port 1025
+                 only, as before). The dut's RSS hashes IPs only, so ports
+                 multiply the flows without moving any packet to another
+                 queue: the flow count the NAT / LB's flow table sees
+                 (CLAUDE.md 22). With sports > 1 data packets carry no UDP
+                 checksum (0), which the NFs keep.
 """
 import functools
 import ipaddress
@@ -165,17 +172,32 @@ def build_base_packet(pkt_size, src_ip=SRC_IP_FIRST, udp_checksum=None, dst=DST_
     return headers / Raw(b"\x00" * padding)
 
 
-def source_ip_list(ips):
+SPORT_FIRST = 1025
+
+
+def sport_program(sports):
+    """Field-engine instructions drawing the UDP source port (none for 1)."""
+    if sports <= 1:
+        return []
+    return [
+        STLVmFlowVar(name="sport", min_value=SPORT_FIRST,
+                     max_value=SPORT_FIRST + sports - 1, size=2, op="random"),
+        STLVmWrFlowVar(fv_name="sport", pkt_offset="UDP.sport"),
+    ]
+
+
+def source_ip_list(ips, sports=1):
     """Field-engine program: cycle the source IP through `ips`, fix the checksum."""
     return STLScVmRaw([
         STLVmFlowVar(name="src_ip", value_list=[ip2int(ip) for ip in ips],
                      size=4, op="inc"),
         STLVmWrFlowVar(fv_name="src_ip", pkt_offset="IP.src"),
+    ] + sport_program(sports) + [
         STLVmFixIpv4(offset="IP"),
     ])
 
 
-def source_ip_list_sized(ips, size_list):
+def source_ip_list_sized(ips, size_list, sports=1):
     """Cycle the source IP through `ips` and draw each frame's size from
     `size_list`: trim the frame, then rewrite the IP and UDP lengths."""
     return STLScVmRaw([
@@ -183,6 +205,7 @@ def source_ip_list_sized(ips, size_list):
                      size=4, op="inc"),
         STLVmFlowVar(name="fsize", value_list=list(size_list), size=2, op="random"),
         STLVmWrFlowVar(fv_name="src_ip", pkt_offset="IP.src"),
+    ] + sport_program(sports) + [
         STLVmTrimPktSize("fsize"),
         STLVmWrFlowVar(fv_name="fsize", pkt_offset="IP.len", add_val=-14),
         STLVmWrFlowVar(fv_name="fsize", pkt_offset="UDP.len", add_val=-34),
@@ -190,13 +213,14 @@ def source_ip_list_sized(ips, size_list):
     ])
 
 
-def source_ip_sweep(flows):
+def source_ip_sweep(flows, sports=1):
     """Field-engine program: increment the source IP per packet, fix the checksum."""
     first = ip2int(SRC_IP_FIRST)
     return STLScVmRaw([
         STLVmFlowVar(name="src_ip", min_value=first, max_value=first + flows - 1,
                      size=4, op="inc"),
         STLVmWrFlowVar(fv_name="src_ip", pkt_offset="IP.src"),
+    ] + sport_program(sports) + [
         STLVmFixIpv4(offset="IP"),
     ])
 
@@ -206,8 +230,11 @@ class UdpMultiFlow(object):
     def get_streams(self, direction=0, pkt_size=1500, flows=4096, hot_share=0.0,
                     hot_queue=0, queue_weights=None, queue_sizes=None,
                     lat_queues="hot", lat_pps=LATENCY_PPS, size_list=None, port=0,
-                    queues=RSS_QUEUES, **kwargs):
+                    queues=RSS_QUEUES, sports=1, **kwargs):
         pkt_size = int(pkt_size)
+        sports = int(sports)
+        if not 1 <= sports <= 65536 - SPORT_FIRST:
+            raise ValueError("sports must be 1-%d, got %d" % (65536 - SPORT_FIRST, sports))
         flows = int(flows)
         hot_share = float(hot_share)
         hot_queue = int(hot_queue)
@@ -232,9 +259,10 @@ class UdpMultiFlow(object):
                 raise ValueError("size_list: frames of %d-%d B" % (MIN_FRAME, MAX_FRAME))
             streams = self.per_queue_streams(
                 parse_queue_list(queue_weights, float, "queue_weights", queues), sizes,
-                dst, queues, drawn)
+                dst, queues, drawn, sports)
         else:
-            streams = self.spread_streams(pkt_size, flows, hot_share, hot_queue, dst, queues)
+            streams = self.spread_streams(pkt_size, flows, hot_share, hot_queue, dst, queues,
+                                          sports)
 
         chosen = latency_queues(lat_queues, hot_queue, queues)
         if chosen is None:
@@ -247,9 +275,9 @@ class UdpMultiFlow(object):
         return streams
 
     @staticmethod
-    def spread_streams(pkt_size, flows, hot_share, hot_queue, dst, queues):
+    def spread_streams(pkt_size, flows, hot_share, hot_queue, dst, queues, sports=1):
         """RSS spreads one stream over every queue; hot_share of it on one queue."""
-        base = build_base_packet(pkt_size, dst=dst)
+        base = build_base_packet(pkt_size, dst=dst, udp_checksum=0 if sports > 1 else None)
         single = build_base_packet(pkt_size, single_flow_ip(hot_queue, dst, queues), dst=dst)
         # Percentages only set the ratio between streams: the -m multiplier
         # scales the whole profile to the requested share of line rate.
@@ -257,7 +285,7 @@ class UdpMultiFlow(object):
         if hot_share < 1.0:
             streams.append(STLStream(
                 name="data",
-                packet=STLPktBuilder(pkt=base, vm=source_ip_sweep(flows)),
+                packet=STLPktBuilder(pkt=base, vm=source_ip_sweep(flows, sports)),
                 mode=STLTXCont(percentage=100 * (1.0 - hot_share)),
             ))
         if hot_share > 0.0:
@@ -269,7 +297,7 @@ class UdpMultiFlow(object):
         return streams
 
     @staticmethod
-    def per_queue_streams(weights, sizes, dst, queues, drawn=None):
+    def per_queue_streams(weights, sizes, dst, queues, drawn=None, sports=1):
         """One stream per queue with a positive weight, at its share of packets;
         with `drawn`, each frame's size is drawn from it."""
         if any(w < 0 for w in weights) or not sum(weights):
@@ -281,10 +309,11 @@ class UdpMultiFlow(object):
             ips = queue_ips(q, dst, queues)
             if drawn:
                 packet = STLPktBuilder(pkt=build_base_packet(max(drawn), ips[0], 0, dst),
-                                       vm=source_ip_list_sized(ips, drawn))
+                                       vm=source_ip_list_sized(ips, drawn, sports))
             else:
-                packet = STLPktBuilder(pkt=build_base_packet(size, ips[0], dst=dst),
-                                       vm=source_ip_list(ips))
+                packet = STLPktBuilder(pkt=build_base_packet(
+                                           size, ips[0], 0 if sports > 1 else None, dst),
+                                       vm=source_ip_list(ips, sports))
             streams.append(STLStream(
                 name="data-q%d" % q,
                 packet=packet,

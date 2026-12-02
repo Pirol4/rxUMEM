@@ -82,6 +82,8 @@ def parse_args():
     parser.add_argument("--duration", type=float, default=30.0, help="seconds per rate")
     parser.add_argument("--pkt-size", type=int, default=1500)
     parser.add_argument("--flows", type=int, default=4096)
+    parser.add_argument("--sports", type=int, default=1,
+                        help="UDP source ports per source IP (flows for the NAT / LB)")
     parser.add_argument("--ports", default="0",
                         help="TRex ports to send on, e.g. 0,1 with two links (default 0)")
     parser.add_argument("--queues", type=int, default=DEFAULT_QUEUES,
@@ -168,6 +170,8 @@ def load_streams(args, hot_queue, port):
     tunables = dict(pkt_size=args.pkt_size, flows=args.flows, hot_share=args.hot_share,
                     hot_queue=hot_queue, lat_queues=args.lat_queues, lat_pps=args.lat_pps,
                     port=port, queues=args.queues)
+    if args.sports != 1:
+        tunables.update(sports=args.sports)
     if args.queue_weights:
         tunables.update(queue_weights=args.queue_weights,
                         queue_sizes=",".join(str(s) for s in args.sizes))

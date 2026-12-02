@@ -44,6 +44,12 @@
 #                            b96c6a87a, 0 = off)
 #   runway=<ns>              dyn-* floor = that much of the queue's traffic
 #                            (fill_runway_ns; default 12000, 0 = off)
+#   period=<ms>[:<max>]      mimd-* smallest (and largest) adaptive period
+#                            (fill_period_ms 20, fill_period_max_ms 10240)
+#   nf=nat|lb                l3fwd runs the stateful NAT or load balancer of
+#                            l3fwd_nf.h (rxBisect's NFs; CLAUDE.md 22) before
+#                            routing; pair it with `--sports <n>` (flows)
+#   entries=<N>              the NF's flow table (default 10000000)
 # Every run also keeps the kernel's `ethtool -S` counters of the experiment
 # NIC before and after the traffic and puts their non-zero drop/discard
 # deltas in the summary: the NIC's own view of where packets were lost.
@@ -378,8 +384,10 @@ summarize() {
         fi
         # Cost of the path and the mempool's shared ring (fork 9601a7530 on).
         grep -oE 'MEMPOOL .*' "$out" | sed 's/^/   /' || true
-        # Per lcore: cost (the target lcore differs), work, ring occupancy.
-        grep -oE '^(CYCLES|WORK|OCCUPANCY) .*' "$out" | sed 's/^/   /' || true
+        # mimd-*: how the multiplicative budgets and the period moved.
+        grep -oE '(port [0-9]+ )?Rx queue [0-9]+: FILL mimd:.*' "$out" | sed 's/^/   /' || true
+        # Per lcore: cost (the target lcore differs), work, NF, ring occupancy.
+        grep -oE '^(NF:|CYCLES|WORK|NF|OCCUPANCY) .*' "$out" | sed 's/^/   /' || true
         awk '/^CYCLES lcore/ {
                  split($4, a, "="); split($5, r, "="); split($6, f, "=")
                  n += a[2]; rx += a[2] * r[2]; fw += a[2] * f[2]
@@ -413,7 +421,7 @@ run_one() {
     local label="$1" system="$2" window="$3" headroom="$4"
     shift 4
     local extra=() out env_args=() rates="$RATES" duration="$DURATION" stall="" cache="" pcm=memory ops="" groups="" reserve="" arg
-    local work="" target="" payload="" mib="" hog="" overload="" runway=""
+    local work="" target="" payload="" mib="" hog="" overload="" runway="" period="" nf="" entries=""
     for arg in "$@"; do
         case "$arg" in
             rates=*)    rates="${arg#rates=}" ;;
@@ -448,6 +456,12 @@ run_one() {
                         [[ "$overload" =~ ^[0-9]+$ ]] || die "$label: bad $arg, want overload=<ms>" ;;
             runway=*)   runway="${arg#runway=}"
                         [[ "$runway" =~ ^[0-9]+$ ]] || die "$label: bad $arg, want runway=<ns>" ;;
+            period=*)   period="${arg#period=}"
+                        [[ "$period" =~ ^[0-9]+(:[0-9]+)?$ ]] || die "$label: bad $arg, want period=<ms>[:<max ms>]" ;;
+            nf=*)       nf="${arg#nf=}"
+                        [[ "$nf" == nat || "$nf" == lb || "$nf" == none ]] || die "$label: bad $arg, want nf=nat|lb|none" ;;
+            entries=*)  entries="${arg#entries=}"
+                        [[ "$entries" =~ ^[0-9]+$ ]] || die "$label: bad $arg, want entries=<n>" ;;
             *)          extra+=("$arg") ;;
         esac
     done
@@ -473,6 +487,15 @@ run_one() {
     [[ -z "$mib" ]] || env_args+=("L3FWD_WORK_MIB=$mib")
     [[ -z "$overload" ]] || env_args+=("FILL_OVERLOAD_MS=$overload")
     [[ -z "$runway" ]] || env_args+=("FILL_RUNWAY_NS=$runway")
+    if [[ -n "$period" ]]; then
+        env_args+=("FILL_PERIOD_MS=${period%%:*}")
+        [[ "$period" != *:* ]] || env_args+=("FILL_PERIOD_MAX_MS=${period#*:}")
+    fi
+    if [[ -n "$nf" && "$nf" != none ]]; then
+        grep -aq "L3FWD_NF_ENTRIES" "$L3FWD_BIN" || die "$label: nf=$nf needs an l3fwd with l3fwd_nf.c (fork fill-ring, 2026-12-02)"
+        env_args+=("L3FWD_NF=$nf")
+    fi
+    [[ -z "$entries" ]] || env_args+=("L3FWD_NF_ENTRIES=$entries")
     env_args+=("L3FWD_OCCUPANCY_US=$OCCUPANCY_US")
 
     (( PORTS == 1 )) || env_args+=("PORTS=$PORTS" "TGEN_MAC2=$TGEN_MAC2")
@@ -537,7 +560,7 @@ run_one() {
     sleep 2
     stop_l3fwd
     summarize "$label" "$out" "$duration" \
-        "system=$system window_ms=$window headroom_pct=$headroom rates=$rates duration=$duration stall=${stall:--} cache=${cache:-256} pcm=$pcm ops=${ops:-ring_mp_mc} groups=${groups:-1} reserve=${reserve:--} work=${work:-0} target=${target:--} payload=${payload:-0} mib=${mib:-40} hog=${hog:-0} overload=${overload:--} runway=${runway:--} extra=${extra[*]:--}$( ((PORTS == 1)) || echo " ports=$PORTS queues=$QUEUES lcores=$SHUMEM_LCORES")"
+        "system=$system window_ms=$window headroom_pct=$headroom rates=$rates duration=$duration stall=${stall:--} cache=${cache:-256} pcm=$pcm ops=${ops:-ring_mp_mc} groups=${groups:-1} reserve=${reserve:--} work=${work:-0} target=${target:--} payload=${payload:-0} mib=${mib:-40} hog=${hog:-0} overload=${overload:--} runway=${runway:--} period=${period:--} nf=${nf:-none} entries=${entries:--} extra=${extra[*]:--}$( ((PORTS == 1)) || echo " ports=$PORTS queues=$QUEUES lcores=$SHUMEM_LCORES")"
     # Let the hugepages and the port come back before the next start.
     sleep 5
 }
