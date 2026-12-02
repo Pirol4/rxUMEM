@@ -1,0 +1,18 @@
+# Calibration before all5 (CLAUDE.md 22.4), not in all5: the NAT's cost alone
+# and with 16/32/48 random reads per packet, on privring-128 and privring-1024
+# at 2 x 98%, 20 s (fwd cycles per packet and where privring-1024 starts to
+# lose); then mimd-128 with the 750 us stall again (two windows), after the
+# idle-period fix (fork, no cut without packets).
+#
+# Needs PORTS=2 and TGEN_MAC2 (run_eval.sh sets PORTS=2 for g* and h*).
+#
+# label  system  window_ms  headroom_pct  options / extra rate_sweep.py args
+hc_nat0_privring-128           privring-128   -  -  nf=nat rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat16_privring-128          privring-128   -  -  nf=nat work=16 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat32_privring-128          privring-128   -  -  nf=nat work=32 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat48_privring-128          privring-128   -  -  nf=nat work=48 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat16_privring-1024         privring-1024  -  -  nf=nat work=16 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat32_privring-1024         privring-1024  -  -  nf=nat work=32 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat48_privring-1024         privring-1024  -  -  nf=nat work=48 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_nat32_mimd-128              mimd-128       -  -  nf=nat work=32 rates=98 duration=20 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required --sports 256
+hc_len750_mimd-128             mimd-128       -  -  rates=98,98 duration=20 stall=p0q3:750:100 pcm=off --warmup 10 --lat-queues all --lat-pps 10000 --hdrh required
