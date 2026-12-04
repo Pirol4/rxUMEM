@@ -42,7 +42,7 @@ try:
 except ImportError:
     HdrHistogram = None
 
-LABEL = re.compile(r"^(f\d+|g\d+d?|gs)_([^_]+)_([^_]+)_n(\d+)(?:_r\d+)?$")
+LABEL = re.compile(r"^(f\d+|g\d+d?|gs|h\d+)_([^_]+)_([^_]+)_n(\d+)(?:_r\d+)?$")
 QUEUES = 8
 
 # The queue each battery singles out; the others are its bystanders. A queue is a
@@ -61,23 +61,28 @@ SPECIAL_QUEUE = {
     "g5": [(0, 3), (1, 3)], "g9": 3, "g10": [(0, 3), (1, 3)], "g13": [(0, 3), (1, 3)],
     "g16": {"hot": [(0, 0), (1, 0)]},
     "g20": {"cold": 3, "hot": 0}, "g20d": {"cold": 3},
+    # Final battery (CLAUDE.md 22): stalls on p0q3, targets p0q3 and p1q3.
+    "h6": 3, "h8": 3, "h9": [(0, 3), (1, 3)], "h11": [(0, 3), (1, 3)],
 }
 # Rounds 1-2 (f1-f18) ran the first dyn; the consolidation (CLAUDE.md 20.20)
 # reran their dyn runs at the final defaults, labelled dynfin-*. Shown as
 # dyn-* and the first dyn as dynold-* (= overload and rate floor off, as in
 # f19-f20), so dyn-* is the same system in every table.
 FIRST_DYN_BATTERIES = {"f%d" % i for i in range(1, 19)}
-SYSTEM_ORDER = ["privring-1024", "privring-512", "privring-256", "privring-128", "privring-64",
+SYSTEM_ORDER = ["privring-2048", "privring-1024", "privring-512", "privring-256", "privring-128",
+                "privring-64",
                 "shring-8", "shringfix-8", "fill-32", "fill-64", "fill-96", "fill-128",
                 "dyn-32-8", "dyn-64-16", "dyn-128", "dyn-128-64", "dyn-128-96", "dyn-128-128",
                 "dynov-128", "dynold-128", "dynold-32-8", "dynold-64-16", "dynold-128-64",
-                "dynold-128-96", "dynold-128-128", "fill-64-64"]
+                "dynold-128-96", "dynold-128-128", "fill-64-64", "mimd-128", "mimd-1024"]
 STYLE = {   # as analysis/sweep_report.py, so a system keeps its color
     "privring-1024": ("#2a78d6", "o"), "privring-128": ("#eb6834", "s"),
     "shring-8": ("#1baf7a", "D"), "fill-128": ("#eda100", "^"),
     "dyn-128": ("#e87ba4", "o"), "shringfix-8": ("#7a5bd6", "d"),
     "dynov-128": ("#1f1f1e", "P"),
     "dynold-128": ("#b0b0a8", "o"),
+    "mimd-128": ("#c2185b", "*"), "mimd-1024": ("#7b1fa2", "*"),
+    "privring-256": ("#8fb8ea", "s"), "privring-2048": ("#1a4f8f", "o"),
 }
 INK, INK_MUTED, GRID = "#1f1f1e", "#6b6a63", "#e4e3dc"
 
@@ -105,7 +110,8 @@ def system_name(battery, system):
 
 def read_csv_rows(root):
     rows = []
-    for path in find(root, "eval_f*.csv") + find(root, "eval_c*.csv") + find(root, "eval_g*.csv"):
+    for path in (find(root, "eval_f*.csv") + find(root, "eval_c*.csv") + find(root, "eval_g*.csv")
+                 + find(root, "eval_h*.csv")):
         with open(path, newline="") as f:
             rows += list(csv.DictReader(f))
     return rows
@@ -115,7 +121,7 @@ def read_details(root):
     """label -> phase -> list of detail records, in file order."""
     details = collections.defaultdict(lambda: collections.defaultdict(list))
     for path in (find(root, "eval_f*.jsonl") + find(root, "eval_c*.jsonl")
-                 + find(root, "eval_g*.jsonl")):
+                 + find(root, "eval_g*.jsonl") + find(root, "eval_h*.jsonl")):
         with open(path) as f:
             for line in f:
                 rec = json.loads(line)
@@ -144,6 +150,10 @@ SUMMARY_PATTERNS = {
     "stall": re.compile(r"stall_core: (\d+) stalls"),
     "overloads": re.compile(r"(?:port (\d+) )?Rx queue (\d+): FILL credits:.*; (\d+) overloads"),
     "ethtool": re.compile(r"^\s+ethtool:(.*)$"),
+    "nf": re.compile(r"NF lcore (\d+): kind=(\w+) pkts=(\d+) new_flows=(\d+) evictions=(\d+) "
+                     r"nf_cyc/pkt=([\d.]+)"),
+    "mimd": re.compile(r"(?:port (\d+) )?Rx queue (\d+): FILL mimd: (\d+) cuts, (\d+) overload cuts, "
+                       r"(\d+) growth episodes; period (\d+) ms now, (\d+) max"),
 }
 
 
@@ -199,6 +209,13 @@ def parse_summary_line(run, line):
         run["ndr_pct"], run["ndr_mpps"] = float(m.group(1)), float(m.group(2))
     elif (m := p["stall"].search(line)):
         run["stalls"] = int(m.group(1))
+    elif (m := p["nf"].search(line)):
+        run["lcores"].setdefault(int(m.group(1)), {}).update(
+            nf_cyc=float(m.group(6)), nf_flows=int(m.group(4)), nf_evictions=int(m.group(5)))
+    elif (m := p["mimd"].search(line)):
+        run.setdefault("mimd", {})[(int(m.group(1) or 0), int(m.group(2)))] = {
+            "cuts": int(m.group(3)), "ov_cuts": int(m.group(4)), "episodes": int(m.group(5)),
+            "period_now": int(m.group(6)), "period_max": int(m.group(7))}
     if (m := p["overloads"].search(line)):
         run.setdefault("overloads", {})[(int(m.group(1) or 0), int(m.group(2)))] = int(m.group(3))
     if (m := p["ethtool"].search(line)):
@@ -279,14 +296,14 @@ def special_queue(battery, name):
 
 def variable(battery, name, row):
     """The cell's x: a number where the battery sweeps one, else the name."""
-    if battery in ("f3", "f21", "g7", "g8", "g17", "g18"):
+    if battery in ("f3", "f21", "g7", "g8", "g17", "g18", "h4"):
         return float(row["rate_pct"])
     if battery in ("f7", "g13"):
         return int(re.sub(r"\D", "", name)) / 100.0
     if battery == "f8":
         return name     # mi<k>[p]: plotted by payload and k
     m = re.search(r"(\d+)$", name)
-    numeric = ("f5", "f6", "f10", "f11", "g5", "g9", "g10", "g12")
+    numeric = ("f5", "f6", "f10", "f11", "g5", "g9", "g10", "g12", "h8")
     return int(m.group(1)) if m and battery in numeric else name
 
 
@@ -416,7 +433,17 @@ def add_dut(rec, summary, battery, name, index, dram_fixed=None):
     credits = summary.get("credits", {})
     if credits:     # the driver prints each queue's line twice; keyed by (port, queue)
         rec["posted_mean"] = sum(c["budget_mean"] for c in credits.values())
+    mimd = summary.get("mimd", {})      # printed twice per queue too
+    if mimd:
+        rec["mimd_cuts"] = sum(q["cuts"] for q in mimd.values())
+        rec["mimd_ov_cuts"] = sum(q["ov_cuts"] for q in mimd.values())
+        rec["mimd_period_max"] = max(q["period_max"] for q in mimd.values())
     lcores = summary.get("lcores", {})
+    nf = [l["nf_cyc"] for l in lcores.values() if "nf_cyc" in l]
+    if nf:
+        rec["nf_cyc"] = statistics.mean(nf)
+        rec["nf_flows"] = sum(l["nf_flows"] for l in lcores.values() if "nf_flows" in l)
+        rec["nf_evictions"] = sum(l["nf_evictions"] for l in lcores.values() if "nf_evictions" in l)
     found = [lcores[l]["fwd_cyc"] for l in special if l in lcores and "fwd_cyc" in lcores[l]]
     if found:
         rec["special_fwd_cyc"] = statistics.mean(found)
@@ -449,7 +476,8 @@ METRICS = ["ndr_pct", "ndr_mpps", "gbps", "mpps", "loss_pct", "loss_pkts", "lat_
            "lat_p99", "lat_p9999", "lat_max", "special_p9999", "bystander_p9999",
            "special_probe_loss_pct", "bystander_probe_loss_pct", "dram_write", "rx_cyc",
            "fwd_cyc", "special_fwd_cyc", "occ_mean", "special_occ_mean", "posted_mean",
-           "ddio_hit_pct", "contention", "ring_objs", "overloads", "phy_good"]
+           "ddio_hit_pct", "contention", "ring_objs", "overloads", "phy_good",
+           "nf_cyc", "nf_flows", "nf_evictions", "mimd_cuts", "mimd_ov_cuts", "mimd_period_max"]
 
 
 def cells(records):
